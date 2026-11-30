@@ -128,3 +128,32 @@ export async function deleteTask(req: Request, res: Response) {
     res.status(500).json({ error });
   }
 }
+
+export async function updateTaskStatus(req: Request, res: Response) {
+  console.log("in task controller")
+  try {
+    const task_id = req.params.task_id as string
+    const status = req.body.status
+
+    if (task_id == undefined || status == undefined) {
+      return res
+        .status(400)
+        .json({ error: "task_id or status undefined" })
+    }
+
+    const response = await prisma.task.update({
+      where: { task_id: task_id },
+      data: {status: status}
+    })
+    console.log(response.status)
+    res.json(response)
+  }
+  catch(error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      return res.status(404).json({ error: "Task not found" });
+    }
+  }
+}

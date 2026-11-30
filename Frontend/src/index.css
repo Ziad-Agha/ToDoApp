@@ -85,6 +85,17 @@ h2 {
   letter-spacing: -0.24px;
 }
 
+
+input[type="checkbox"]:not(:checked):not(:disabled) {
+  appearance: none;
+  background: var(--color-checkmark);
+}
+
+input[type="checkbox"]:after(:checked):not(:disabled) {
+  appearance: none;
+  background: var(--color-checkmark);
+}
+
 /* ------------------- HOME PAGE ------------------- */
 /* ------------------------------------------------- */
 nav a {

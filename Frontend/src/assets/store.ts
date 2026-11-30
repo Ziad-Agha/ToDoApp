@@ -61,7 +61,7 @@ export const useTaskStore = create<TaskStore>((set) => ({
       tasks: state.tasks.map((t) =>
         t.task_id === updatedTask.task_id ? updatedTask : t,
       ),
-    })),
+    }))
 }));
 
 /*

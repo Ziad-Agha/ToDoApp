@@ -48,16 +48,47 @@ export async function deleteRequest(task_id: string) {
   return response.json() as Promise<Task>;
 }
 
+export async function updateTaskStatus(task_id: string, status: string) {
+  if (status == "active") status = "done"
+  else if (status == "done") status = "active"
+
+  const response = await apiFetch(`/tasks/updateTaskStatus/${task_id}`, {
+    method: "PUT",
+    body: JSON.stringify({ status }),
+  })
+
+  if (!response.ok) throw new Error(`Server error: ${response.status}`);
+
+  return response.json() as Promise<Task>;
+}
+
 export function filterTasksByCategory(tasks: Task[]) {
   const regulars = tasks.filter((task) => task.isRegular);
   const uniques = tasks.filter(
-    (task) => !task.isRegular && task.status == "active",
+    (task) => !task.isRegular &&
+      task.status == "active" ||
+      task.status == "done"
   );
+  uniques.sort((a, b) => (a.status.localeCompare(b.status)))
+
   const pendings = tasks.filter((task) => task.status === "pending");
 
   return { regulars, uniques, pendings };
 }
 
+// function sortTasks(tasks: Task[]) {
+  
+//   const statusOrder: Record<string, number> = { 
+//     active: 0, 
+//     done: 1 
+//   };
+
+//   const sortedTasks = tasks.sort(
+//     (a, b) => (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99)
+//   );
+  
+//   return sortTasks;
+// }
 // export function filterTasksByDay(tasks: Task[], day: Date) {
 //   const dayTasks = tasks.filter(
 //     (t) =>

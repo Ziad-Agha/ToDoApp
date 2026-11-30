@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FaPlus } from "react-icons/fa6";
 import TaskForm from "./TaskForm";
 import { createPortal } from "react-dom";
-import { deleteRequest, filterTasksByCategory } from "../services/taskService";
+import { deleteRequest, filterTasksByCategory, updateTaskStatus } from "../services/taskService";
 import { useTaskStore } from "../assets/store";
 import TaskUpdateForm from "./TaskUpdateForm";
 import type { Task } from "../utils/types";
@@ -22,7 +22,7 @@ function TaskSection({ rawTasks }: { rawTasks: Task[] }) {
   const tasks = filterTasksByCategory(rawTasks);
 
   return (
-    <main className="p-8 w-150 self-center">
+    <main className="p-8 w-120 self-center">
       <div className="text-subnav flex justify-between">
         <h2>To Dos</h2>
         <NewTaskButton />
@@ -51,16 +51,39 @@ function TaskBox({ task }: { task: Task }) {
   const isUpdateFormOpen = useTaskStore((state) => state.isUpdateFormOpen);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+  // CSS: Active/Done Tasks
+  const boxStyle = "border border-taskcard-border rounded-xs grid grid-cols-[65px_1fr_80px] h-20 py-3 overflow-hidden "
+  const status = {
+    active: "bg-backdrop text-text-dark",
+    done: "bg-backdrop/50 text-text-dark/50"
+  }
+  // Toggling Task Status
+  const updateTask = useTaskStore((s) => s.updateTask);
+  async function handleToggle() {
+    const updatedTask = await updateTaskStatus(task.task_id, task.status);
+    console.log("from backend:", updatedTask);
+    updateTask(updatedTask);
+    setIsMenuOpen(false)
+  }
+
   return (
     <article
-      className="bg-backdrop border border-taskcard-border rounded-xs grid grid-cols-[65px_81fr_80px] h-20 py-3 overflow-hidden"
+      // key={`${task.task_id}-${task.status}`}
+      className={`${boxStyle} ${status[task.status == "done" ? "done" : "active"]}`}
       onMouseEnter={() => setIsMenuOpen(true)}
       onMouseLeave={() => setIsMenuOpen(false)}
     >
       <div className="flex justify-center py-1">
-        <button className="bg-checkmark w-6 h-6 rounded-xs border" />
+        <input
+          id="ripple-on"
+          type="checkbox"
+          className="h-6 w-6 border rounded-xs accent-sub-nav/90"
+          checked={task.status === "done"}
+          onChange={handleToggle}
+        />
       </div>
-      <div className="flex flex-col min-w-0 text-text-dark text-left h-full relative ">
+
+      <div className="flex flex-col min-w-0 text-left h-full relative ">
         {isMenuOpen && <TaskMenu task={task} />}
         {isUpdateFormOpen === task.task_id &&
           createPortal(
@@ -92,7 +115,7 @@ export function Coin({ size = 32, outerColor = "#da9d43", innerColor = "#f6ca79"
 
   return (<div className="flex items-center justify-center relative">
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      <circle cx={center} cy={center} r={outerRadius} fill={outerColor}/>
+      <circle cx={center} cy={center} r={outerRadius} fill={outerColor} />
       <circle cx={center} cy={center} r={innerRadius} fill={innerColor} />
     </svg>
     <span className="text-coin-value font-semibold text-xs absolute">

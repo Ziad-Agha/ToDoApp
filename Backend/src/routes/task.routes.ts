@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { createTask, deleteTask, updateTask, getAllTasks   } from "../controllers/task.controller";
+import { createTask, deleteTask, updateTask, getAllTasks, updateTaskStatus   } from "../controllers/task.controller";
 
 import { authMiddleware } from "../middleware/auth.middleware";
 
@@ -10,7 +10,10 @@ router.use(authMiddleware);
 
 router.get("/getAllTasks", getAllTasks)
 router.post("/createTask", createTask);
-router.put("/updateTask/:task_id", updateTask);
 router.delete("/deleteTask/:task_id", deleteTask)
+
+// Change to /updateTaskInfo/ or /updateTaskDetails/
+router.put("/updateTask/:task_id", updateTask);
+router.put("/updateTaskStatus/:task_id", updateTaskStatus)
 
 export default router;
