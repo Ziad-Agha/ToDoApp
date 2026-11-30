@@ -2,52 +2,48 @@ import { useState } from "react";
 import { FaPlus } from "react-icons/fa6";
 import TaskForm from "./TaskForm";
 import { createPortal } from "react-dom";
-import { deleteRequest, filterTasksByDay } from "../services/taskService";
-import { useDateStore, useTaskStore } from "../assets/store";
+import { deleteRequest, filterTasksByCategory, updateTaskStatus } from "../services/taskService";
+import { useTaskStore } from "../assets/store";
 import TaskUpdateForm from "./TaskUpdateForm";
 import type { Task } from "../utils/types";
 import { Pencil, Trash2 } from "lucide-react";
 import { HiMiniXMark } from "react-icons/hi2";
-// import { MdNavigateNext, MdNavigateBefore } from "react-icons/md";
 
 export default function DailyView() {
-  const day = useDateStore((d) => d.currentDate);
   const rawTasks = useTaskStore((s) => s.tasks);
-  const tasks = filterTasksByDay(rawTasks, day);
 
   return (
-    <main>
-      <div className="grid grid-cols-[repeat(3,minmax(0,340px))] gap-6 p-7">
-        <TaskSection header="Dailies" tasks={tasks.regulars} />
-        <TaskSection header="To Dos" tasks={tasks.uniques} />
-        <TaskSection header="Pending" tasks={tasks.pendings} />
-      </div>{" "}
-    </main>
+    <TaskSection rawTasks={rawTasks} />
   );
 }
 
-function TaskSection({ header, tasks }: { header: string; tasks: Task[] }) {
+function TaskSection({ rawTasks }: { rawTasks: Task[] }) {
   const isFormOpen = useTaskStore((state) => state.isFormOpen);
+  const tasks = filterTasksByCategory(rawTasks);
 
   return (
-    <section>
-      <div className="text-subnav flex justify-between mb-1">
-        <h2>{header}</h2>
-        <NewTaskButton header={header} />
+    <main className="p-8 w-120 self-center">
+      <div className="text-subnav flex justify-between">
+        <h2>To Dos</h2>
+        <NewTaskButton />
       </div>
-      <div className="bg-taskcard border rounded-md flex flex-col gap-1 h-120 p-1 overflow-auto">
-        {tasks.map((task) => (
+      <div className="bg-taskcard border rounded-xs flex flex-col gap-1.5 p-1.5 h-120 overflow-auto">
+        {tasks.uniques.map((task) => (
+          <TaskBox key={task.task_id} task={task} />
+        ))}
+        <hr />
+        {tasks.regulars.map((task) => (
           <TaskBox key={task.task_id} task={task} />
         ))}
       </div>
-      {isFormOpen === header &&
+      {isFormOpen === true &&
         createPortal(
           <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/50">
             <TaskForm />
           </div>,
           document.body,
         )}
-    </section>
+    </main>
   );
 }
 
@@ -55,16 +51,39 @@ function TaskBox({ task }: { task: Task }) {
   const isUpdateFormOpen = useTaskStore((state) => state.isUpdateFormOpen);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+  // CSS: Active/Done Tasks
+  const boxStyle = "border border-taskcard-border rounded-xs grid grid-cols-[65px_1fr_80px] h-20 py-3 overflow-hidden "
+  const status = {
+    active: "bg-backdrop text-text-dark",
+    done: "bg-backdrop/50 text-text-dark/50"
+  }
+  // Toggling Task Status
+  const updateTask = useTaskStore((s) => s.updateTask);
+  async function handleToggle() {
+    const updatedTask = await updateTaskStatus(task.task_id, task.status);
+    console.log("from backend:", updatedTask);
+    updateTask(updatedTask);
+    setIsMenuOpen(false)
+  }
+
   return (
     <article
-      className="bg-backdrop border grid grid-cols-[55px_1fr_70px] h-19 gap-0.5 pt-3 rounded overflow-hidden"
+      // key={`${task.task_id}-${task.status}`}
+      className={`${boxStyle} ${status[task.status == "done" ? "done" : "active"]}`}
       onMouseEnter={() => setIsMenuOpen(true)}
-    onMouseLeave={() => setIsMenuOpen(false)}
+      onMouseLeave={() => setIsMenuOpen(false)}
     >
       <div className="flex justify-center py-1">
-        <button className="bg-checkmark w-5.5 h-5.5 rounded border" />
+        <input
+          id="ripple-on"
+          type="checkbox"
+          className="h-6 w-6 border rounded-xs accent-sub-nav/90"
+          checked={task.status === "done"}
+          onChange={handleToggle}
+        />
       </div>
-      <div className="flex flex-col text-text-dark text-left h-full relative -ml-1">
+
+      <div className="flex flex-col min-w-0 text-left h-full relative ">
         {isMenuOpen && <TaskMenu task={task} />}
         {isUpdateFormOpen === task.task_id &&
           createPortal(
@@ -79,23 +98,17 @@ function TaskBox({ task }: { task: Task }) {
             </div>,
             document.body,
           )}
-        <span className="text-sm leading-4">{task.title}</span>
-        {task.note && <span className="text-xs opacity-50 w-30 truncate" >{task.note}</span>}
-        <span className="text-xs opacity-30">{task.frequency}</span>
+        <span>{task.title}</span>
+        {task.note && <span className="text-sm opacity-50 block truncate" >{task.note}</span>}
       </div>
-      <div className="flex flex-col pt-1 gap-1">
+      <div className="flex flex-col pt-2">
         <Coin value={task.value} />
-
-        <span className="text-xs opacity-50">
-          {calculateTimeLeft(task)}
-        </span>
-
       </div>
     </article>
   );
 }
 
-function Coin({ size = 28, outerColor = "#da9d43", innerColor = "#f6ca79", value = 1 }) {
+export function Coin({ size = 32, outerColor = "#da9d43", innerColor = "#f6ca79", value = 1 }) {
   const center = size / 2;
   const outerRadius = size / 2;
   const innerRadius = size * 0.35;
@@ -106,22 +119,22 @@ function Coin({ size = 28, outerColor = "#da9d43", innerColor = "#f6ca79", value
       <circle cx={center} cy={center} r={innerRadius} fill={innerColor} />
     </svg>
     <span className="text-coin-value font-semibold text-xs absolute">
-        {value}
+      {value}
     </span>
   </div>
 
   );
 }
 
-function NewTaskButton({ header }: { header: string }) {
+function NewTaskButton() {
   const openForm = useTaskStore((state) => state.openForm);
 
   return (
     <button
-      className="p-0.5 text-subnav/70 hover:text-subnav"
-      onClick={() => openForm(header)}
+      className="p-1 text-subnav/70 hover:text-subnav"
+      onClick={() => openForm()}
     >
-      <FaPlus size={24} />
+      <FaPlus size={30} />
     </button>
   );
 }
@@ -139,13 +152,13 @@ export function TaskMenu({ task }: { task: Task }) {
           openUpdateForm(task.task_id);
         }}
       >
-        <Pencil size={17} />
+        <Pencil size={20} />
       </button>
       <button
         className="hover:text-red-800/70 z-60"
         onClick={() => setIsAlertOpen(true)}
       >
-        <Trash2 size={17} />
+        <Trash2 size={20} />
       </button>
       {isAlertOpen && (
         <DeleteAlert task={task} onClose={() => setIsAlertOpen(false)} />
@@ -194,28 +207,27 @@ function DeleteAlert({ task, onClose }: { task: Task; onClose: () => void }) {
   );
 }
 
-function calculateTimeLeft(task: Task) {
-  let timeLeftString;
-  if (task.frequency != 0) {
-    const tonight = new Date();
-    tonight.setHours(0, 0, 0, 0);
-    return calculateHours(86400000 + tonight.getTime() - new Date().getTime());
-  }
+// function calculateTimeLeft(task: Task) {
+//   let timeLeftString;
+//   if (!task.isRegular) {
+//     const tonight = new Date();
+//     tonight.setHours(0, 0, 0, 0);
+//     return calculateHours(86400000 + tonight.getTime() - new Date().getTime());
+//   }
 
-  const today = new Date();
-  const taskDate = new Date(task.deadline);
-  const timeLeft = taskDate.getTime() - today.getTime();
-  timeLeftString =
-    timeLeft > 86400000 ? calculateDays(timeLeft) : calculateHours(timeLeft);
-  if (timeLeft < 0) timeLeftString = `0h left`;
-  return timeLeftString;
-}
+//   const today = new Date();
+//   const taskDate = new Date(task.deadline);
+//   const timeLeft = taskDate.getTime() - today.getTime();
+//   timeLeftString =
+//     timeLeft > 86400000 ? calculateDays(timeLeft) : calculateHours(timeLeft);
+//   if (timeLeft < 0) timeLeftString = `0h left`;
+//   return timeLeftString;
+// }
 
-function calculateDays(timeLeft: number): string {
-  return `${Math.round(timeLeft / 86400000)}d left`;
-}
+// function calculateDays(timeLeft: number): string {
+//   return `${Math.round(timeLeft / 86400000)}d left`;
+// }
 
-function calculateHours(timeLeft: number): string {
-  return `${Math.round(timeLeft / 3600000)}h left`;
-}
-export { Coin };
+// function calculateHours(timeLeft: number): string {
+//   return `${Math.round(timeLeft / 3600000)}h left`;
+// }

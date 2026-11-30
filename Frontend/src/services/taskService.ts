@@ -48,32 +48,63 @@ export async function deleteRequest(task_id: string) {
   return response.json() as Promise<Task>;
 }
 
+export async function updateTaskStatus(task_id: string, status: string) {
+  if (status == "active") status = "done"
+  else if (status == "done") status = "active"
+
+  const response = await apiFetch(`/tasks/updateTaskStatus/${task_id}`, {
+    method: "PUT",
+    body: JSON.stringify({ status }),
+  })
+
+  if (!response.ok) throw new Error(`Server error: ${response.status}`);
+
+  return response.json() as Promise<Task>;
+}
+
 export function filterTasksByCategory(tasks: Task[]) {
-  const regulars = tasks.filter((task) => task.frequency > 0);
+  const regulars = tasks.filter((task) => task.isRegular);
   const uniques = tasks.filter(
-    (task) => task.frequency == 0 && task.status == "active",
+    (task) => !task.isRegular &&
+      task.status == "active" ||
+      task.status == "done"
   );
+  uniques.sort((a, b) => (a.status.localeCompare(b.status)))
+
   const pendings = tasks.filter((task) => task.status === "pending");
 
   return { regulars, uniques, pendings };
 }
 
-export function filterTasksByDay(tasks: Task[], day: Date) {
-  const dayTasks = tasks.filter(
-    (t) =>
-      (t.deadline && isSameDay(t.deadline, day)) ||
-      t.frequency != 0 ||
-      t.status === "pending",
-  );
+// function sortTasks(tasks: Task[]) {
+  
+//   const statusOrder: Record<string, number> = { 
+//     active: 0, 
+//     done: 1 
+//   };
 
-  return filterTasksByCategory(dayTasks);
-}
+//   const sortedTasks = tasks.sort(
+//     (a, b) => (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99)
+//   );
+  
+//   return sortTasks;
+// }
+// export function filterTasksByDay(tasks: Task[], day: Date) {
+//   const dayTasks = tasks.filter(
+//     (t) =>
+//       (t.deadline && isSameDay(t.deadline, day)) ||
+//       t.frequency != 0 ||
+//       t.status === "pending",
+//   );
 
-export function isSameDay(deadline: string | Date, targetDate: Date): boolean {
-  const d = new Date(deadline);
-  return (
-    d.getFullYear() === targetDate.getFullYear() &&
-    d.getMonth() === targetDate.getMonth() &&
-    d.getDate() === targetDate.getDate()
-  );
-}
+//   return filterTasksByCategory(dayTasks);
+// }
+
+// export function isSameDay(deadline: string | Date, targetDate: Date): boolean {
+//   const d = new Date(deadline);
+//   return (
+//     d.getFullYear() === targetDate.getFullYear() &&
+//     d.getMonth() === targetDate.getMonth() &&
+//     d.getDate() === targetDate.getDate()
+//   );
+// }

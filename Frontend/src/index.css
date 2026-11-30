@@ -9,6 +9,7 @@
   --color-subnav: #303747;
   --color-backdrop: #eddbd9;
   --color-taskcard: #e2c6c2;
+  --color-taskcard-border: #97625A;
   --color-checkmark: #d5aea4;
   --color-text-dark: #191f2f;
   /* --color-coin-area: #fde7cd; */
@@ -74,14 +75,25 @@ body {
 h1 {
   font-family: var(--heading);
   font-weight: 500;
-  font-size: 56px;
+  font-size: 50px;
 }
 
 h2 {
   font-family: var(--heading);
   font-weight: 500;
-  font-size: 22px;
+  font-size: 30px;
   letter-spacing: -0.24px;
+}
+
+
+input[type="checkbox"]:not(:checked):not(:disabled) {
+  appearance: none;
+  background: var(--color-checkmark);
+}
+
+input[type="checkbox"]:after(:checked):not(:disabled) {
+  appearance: none;
+  background: var(--color-checkmark);
 }
 
 /* ------------------- HOME PAGE ------------------- */
